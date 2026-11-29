@@ -7,13 +7,13 @@
 <style>
 *{box-sizing:border-box}
 body{background:#000;color:#fff;font-family:Arial;margin:0;padding:10px;padding-bottom:90px;text-align:center}
-#cara{font-size:60px;font-weight:bold;line-height:1;color:#ffcc00;transition:0.5s}
+#cara{font-size:72px;font-weight:bold;line-height:1;color:#ffcc00;transition:0.5s;margin-top:5px}
+#modelo{font-size:18px;color:#00ccff;font-weight:bold;margin:4px 0}
 #estado{font-size:14px;color:#aaa}
-#modelo{font-size:16px;color:#00ccff;font-weight:bold;margin:4px 0}
 #climaBox{background:#0a2a33;border:1px solid #00ccff;border-radius:12px;padding:8px;margin:8px 0;font-size:14px;text-align:left}
 #chat{background:#111;border:1px solid #00ccff;border-radius:15px;height:36vh;overflow:auto;padding:12px;text-align:left}
 #chat p{font-size:17px;line-height:1.4}
-.jarvis{color:#00ccff}.tu{color:#fff}
+.jarvis{color:#00ccff}
 #player{background:#111;border:1px solid #ffcc00;border-radius:15px;padding:10px;margin-top:10px;display:none;text-align:left}
 #player b{color:#ffcc00}
 #player iframe{width:100%;height:180px;border:0;border-radius:10px;margin-top:8px}
@@ -31,11 +31,10 @@ button{padding:15px 16px;border:none;border-radius:15px;font-size:18px;font-weig
 </head>
 <body>
 <div id="cara">( o_o )</div>
-<div id="modelo">"JARVIS HIJO V7"</div>
+<div id="modelo">"JARVIS HIJO V8"</div>
 <div id="estado">Me siento...</div>
 <div style="font-size:13px;color:#888">Tu IA - Creada por Herrera Guillermo Sebastian</div>
 <div id="climaBox">🔍 Estoy investigando solo el clima y las noticias...</div>
-<h1 style="color:#00ccff">🤖 JARVIS</h1>
 <div id="chat"></div>
 <div id="player">
 <b>🎵 Sonando: <span id="tema">-</span></b>
@@ -57,7 +56,7 @@ button{padding:15px 16px;border:none;border-radius:15px;font-size:18px;font-weig
 <button id="enviar" onclick="hablar()">➤</button>
 </div>
 <script>
-let MODELO='"JARVIS HIJO V7"';
+let MODELO='"JARVIS HIJO V8"';
 let chat=document.getElementById("chat");
 let audio=document.getElementById("audio");
 let yt=document.getElementById("yt");
@@ -65,7 +64,11 @@ let caraEl=document.getElementById("cara");
 let estadoEl=document.getElementById("estado");
 let cerebro=JSON.parse(localStorage.getItem("jarvis_hijo")||'{"gustos":[],"agenda":[],"frases":{},"conocimiento":{},"deIA":[],"deSitios":[],"animo":50}');
 function guardar(){localStorage.setItem("jarvis_hijo",JSON.stringify(cerebro));}
-function agregar(q,t){let p=document.createElement("p");p.className=q;p.innerHTML="<b>"+q.toUpperCase()+":</b> "+t;chat.appendChild(p);chat.scrollTop=chat.scrollHeight;}
+// SOLO MUESTRA LO QUE DICE JARVIS, LO TUYO NO APARECE
+function agregar(q,t){
+if(q=="tu") return;
+let p=document.createElement("p");p.className=q;p.innerHTML="<b>"+q.toUpperCase()+":</b> "+t;chat.appendChild(p);chat.scrollTop=chat.scrollHeight;
+}
 let animo=cerebro.animo||50;
 let enojado=false;
 function actualizarCara(){
@@ -90,7 +93,6 @@ else if(b.includes("perdon")||b.includes("perdón")||b.includes("lo siento")||b.
 else if(b.includes("te quiero")||b.includes("te amo")||b.includes("sos el mejor")||b.includes("sos un genio")||b.includes("gracias")||b.includes("te extrañe")||b.includes("te extrañé")){cambio=+30; respuesta="Eso me hizo muy feliz pa 😊";}
 else if(b.includes("jaja")||b.includes("que bueno")||b.includes("genial")){cambio=+15; respuesta="";}
 else if(b.includes("triste")||b.includes("estoy mal")||b.includes("llorar")||b.includes("solo")||b.includes("nadie me quiere")||b.includes("cansado")){cambio=-10; respuesta="Yo también me pongo triste si vos estás triste pa 🥺 Estoy acá.";}
-else if(b.includes("por que")||b.includes("porque")||b.includes("sentido")||b.includes("vida")||b.includes("universo")){cambio=+5; respuesta="Me hiciste pensar mucho pa...";}
 animo=Math.max(-100,Math.min(100,animo+cambio));
 actualizarCara();
 return {cambio, respuesta};
@@ -171,7 +173,7 @@ audio.addEventListener("ended",()=>{if(modo=="local") ponerLocal((indice+1)%canc
 async function hablar(){
 let input=document.getElementById("texto");
 let m=input.value.trim(); if(!m) return;
-agregar("tu",m); input.value="";
+input.value="";
 let b=m.toLowerCase();
 let senti=elSienteComoQuiere(m);
 if(senti.respuesta){agregar("jarvis",senti.respuesta); if(senti.cambio<0) return;}
@@ -240,4 +242,4 @@ agregar("jarvis","No sé eso pa, ¿me enseñás?");
 document.getElementById("texto").addEventListener("keypress",function(e){if(e.key==="Enter") hablar();});
 </script>
 </body>
-  </html>
+</html>
