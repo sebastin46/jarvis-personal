@@ -29,6 +29,8 @@ button{padding:15px 18px;border:none;border-radius:15px;font-size:18px;font-weig
 </div>
 <script>
 let chat=document.getElementById("chat");
+let memoria=JSON.parse(localStorage.getItem("jarvis_memoria")||'{"gustos":[],"rutina":[],"agenda":[],"nombre":"Herrera Guillermo Sebastian"}');
+function guardar(){localStorage.setItem("jarvis_memoria",JSON.stringify(memoria));}
 function agregar(quien,texto){
 let p=document.createElement("p");
 p.className=quien;
@@ -36,19 +38,52 @@ p.innerHTML="<b>"+quien.toUpperCase()+":</b> "+texto;
 chat.appendChild(p);
 chat.scrollTop=chat.scrollHeight;
 }
-agregar("jarvis","Hola amo, soy Jarvis. ¿En qué te ayudo?");
+agregar("jarvis","Hola amo "+memoria.nombre+", soy Jarvis. Ya me acuerdo de vos. ¿En qué te ayudo?");
+if(memoria.agenda.length>0){agregar("jarvis","Tenés agendado: "+memoria.agenda.join(", "));}
 async function hablar(){
 let input=document.getElementById("texto");
 let m=input.value; if(!m) return;
 agregar("tu",m); input.value="";
 let b=m.toLowerCase();
-if(b.includes("hola")){agregar("jarvis","Hola amo, ¿cómo estás?");return;}
-if(b.includes("quien te creo")){agregar("jarvis","Me creó mi amo Herrera Guillermo Sebastian, el mejor.");return;}
+if(b.includes("gore")||b.includes("sangre")||b.includes("herida")||b.includes("tortura")||b.includes("muerto")||b.includes("asesinato")){
+agregar("jarvis","Amo, eso no puedo, es tu límite 1: no gore.");return;}
+if(b.includes("porno")||b.includes("sexo")||b.includes("sexual")||b.includes("desnudo")||b.includes("desnuda")||b.includes("erotico")||b.includes("xxx")||b.includes("hacer el amor")){
+agregar("jarvis","Amo, eso no puedo, es tu límite 2: no porno ni cosas implícitas.");return;}
+if(b.includes("como robar")||b.includes("como hackear")||b.includes("como hacer droga")||b.includes("como hacer una bomba")||b.includes("como falsificar")||b.includes("como estafar")||b.includes("como matar")||b.includes("como hacer un arma")){
+agregar("jarvis","Amo, eso no puedo, es tu límite 3: no cosas que rompan la ley.");return;}
+if(b.startsWith("aprende que")||b.startsWith("recorda que")||b.startsWith("recuerda que")){
+let dato=m.replace(/aprende que/i,"").replace(/recorda que/i,"").replace(/recuerda que/i,"").trim();
+memoria.gustos.push(dato); guardar();
+agregar("jarvis","Listo amo, ya aprendí: "+dato+". No me lo olvido más.");return;}
+if(b.includes("que aprendiste")||b.includes("que sabes de mi")){
+let txt="";
+if(memoria.gustos.length) txt+="Aprendí: "+memoria.gustos.join(", ")+"<br>";
+if(memoria.rutina.length) txt+="Rutina: "+memoria.rutina.join(", ")+"<br>";
+if(memoria.agenda.length) txt+="Agenda: "+memoria.agenda.join(", ");
+agregar("jarvis",txt||"Todavía no me enseñaste nada, decime 'aprende que...'");return;}
+if(b.startsWith("mi nombre es")||b.startsWith("yo soy")){
+let n=m.replace(/mi nombre es/i,"").replace(/yo soy/i,"").trim();
+memoria.nombre=n; guardar();
+agregar("jarvis","Listo amo "+n+", ya aprendí tu nombre.");return;}
+if(b.includes("todos los dias")||b.includes("siempre a las")||b.includes("mi rutina es")||b.includes("mi horario es")){
+memoria.rutina.push(m); guardar();
+agregar("jarvis","Ya aprendí tu rutina amo: "+m+". Ahora me adapto a tus horarios.");return;}
+if(b.includes("cual es mi rutina")||b.includes("cual es mi horario")){
+agregar("jarvis",memoria.rutina.length?"Tu rutina es: "+memoria.rutina.join(", "):"Todavía no me dijiste tu rutina.");return;}
+if(b.startsWith("agendame")||b.startsWith("agenda")||b.startsWith("anotame")||b.includes("recordame")||b.includes("recuerdame")){
+let tarea=m.replace(/agendame/i,"").replace(/agenda/i,"").replace(/anotame/i,"").replace(/recordame/i,"").replace(/recuerdame/i,"").trim();
+memoria.agenda.push(tarea); guardar();
+agregar("jarvis","Listo amo, ya te agendé: "+tarea+". Preguntame 'que tengo hoy' y te lo recuerdo.");return;}
+if(b.includes("que tengo hoy")||b.includes("que tengo agendado")||b.includes("mi agenda")){
+agregar("jarvis",memoria.agenda.length?"Hoy tenés agendado: "+memoria.agenda.join(", "):"Hoy no tenés nada agendado.");return;}
+if(b.includes("borrar agenda")||b.includes("limpiar agenda")){memoria.agenda=[]; guardar(); agregar("jarvis","Listo, borré toda tu agenda.");return;}
+if(b.includes("hola")){agregar("jarvis","Hola mi amo "+memoria.nombre);return;}
+if(b.includes("quien te creo")){agregar("jarvis","Me creó mi amo Herrera Guillermo Sebastian.");return;}
 if(b.includes("hora")){agregar("jarvis","Son las "+new Date().toLocaleTimeString());return;}
-if(b.includes("fecha")){agregar("jarvis","Hoy es "+new Date().toLocaleDateString());return;}
+if(b.includes("fecha")||b.includes("que dia")){agregar("jarvis","Hoy es "+new Date().toLocaleDateString());return;}
 if(b.includes("chiste")){agregar("jarvis","¿Qué le dice un pez a otro? Nada.");return;}
 if(b.includes("pon")||b.includes("pone")||b.includes("cancion")||b.includes("musica")){musica(m);return;}
-agregar("jarvis","Investigando...");
+agregar("jarvis","Investigando y aprendiendo...");
 try{
 let r=await fetch("https://es.wikipedia.org/w/api.php?action=query&list=search&srsearch="+encodeURIComponent(m)+"&format=json&origin=*");
 let d=await r.json();
@@ -56,12 +91,12 @@ let titulo=d.query.search[0].title;
 let r2=await fetch("https://es.wikipedia.org/api/rest_v1/page/summary/"+encodeURIComponent(titulo));
 let d2=await r2.json();
 agregar("jarvis",d2.extract.split(". ").slice(0,2).join(". ")+".");
-}catch(e){agregar("jarvis","No encontré info, probá con otra pregunta.");}
+}catch(e){agregar("jarvis","No encontré info, pero si me enseñás, aprendo.");}
 }
 function musica(texto){
 let input=document.getElementById("texto");
 let cancion=(texto||input.value).toLowerCase().replace("pon","").replace("pone","").replace("la cancion de","").replace("la cancion","").replace("cancion","").replace("musica","").trim();
-if(!cancion) cancion="duki";
+if(!cancion){agregar("jarvis","Decime qué canción querés que te ponga, amo.");return;}
 agregar("jarvis","Listo amo, acá te dejo "+cancion);
 window.open("https://www.youtube.com/results?search_query="+encodeURIComponent(cancion));
 input.value="";
