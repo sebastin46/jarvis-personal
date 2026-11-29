@@ -2,101 +2,119 @@
 <html>
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1">
-<title>JARVIS</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>JARVIS - Cerebro Hibrido</title>
 <style>
 *{box-sizing:border-box}
 body{background:#000;color:#fff;font-family:Arial;margin:0;padding:10px;padding-bottom:90px}
-h1{text-align:center;color:#00ccff;font-size:26px;margin:10px 0}
-#chat{background:#111;border:1px solid #00ccff;border-radius:15px;height:65vh;overflow:auto;padding:12px}
+h1{text-align:center;color:#00ccff;font-size:24px}
+#nivel{text-align:center;color:#ffcc00;font-size:13px}
+#chat{background:#111;border:1px solid #00ccff;border-radius:15px;height:62vh;overflow:auto;padding:12px}
 #chat p{font-size:17px;line-height:1.4}
-.jarvis{color:#00ccff}
-.tu{color:#fff}
+.jarvis{color:#00ccff}.tu{color:#fff}
 #barra{position:fixed;bottom:0;left:0;right:0;background:#000;padding:10px;display:flex;gap:8px}
 #texto{flex:1;padding:15px;border-radius:15px;border:none;font-size:16px;background:#222;color:#fff}
-button{padding:15px 18px;border:none;border-radius:15px;font-size:18px;font-weight:bold}
-#enviar{background:#00ccff}
-#musica{background:#ffcc00}
+button{padding:15px 16px;border:none;border-radius:15px;font-size:18px;font-weight:bold}
+#enviar{background:#00ccff}#musica{background:#ffcc00}
 </style>
 </head>
 <body>
 <h1>🤖 JARVIS</h1>
+<div id="nivel"></div>
 <div id="chat"></div>
 <div id="barra">
-<input id="texto" placeholder="Escribí acá...">
+<input id="texto" placeholder="Hablame, enseñame...">
 <button id="musica" onclick="musica()">🎵</button>
 <button id="enviar" onclick="hablar()">➤</button>
 </div>
 <script>
 let chat=document.getElementById("chat");
-let memoria=JSON.parse(localStorage.getItem("jarvis_memoria")||'{"gustos":[],"rutina":[],"agenda":[],"nombre":"Herrera Guillermo Sebastian"}');
-function guardar(){localStorage.setItem("jarvis_memoria",JSON.stringify(memoria));}
-function agregar(quien,texto){
-let p=document.createElement("p");
-p.className=quien;
-p.innerHTML="<b>"+quien.toUpperCase()+":</b> "+texto;
-chat.appendChild(p);
-chat.scrollTop=chat.scrollHeight;
-}
-agregar("jarvis","Hola amo "+memoria.nombre+", soy Jarvis. Ya me acuerdo de vos. ¿En qué te ayudo?");
-if(memoria.agenda.length>0){agregar("jarvis","Tenés agendado: "+memoria.agenda.join(", "));}
+let nivelDiv=document.getElementById("nivel");
+let cerebro=JSON.parse(localStorage.getItem("jarvis_hibrido")||'{"gustos":[],"rutina":[],"agenda":[],"frases":{},"conocimiento":{},"deIA":[],"deSitios":[],"nombre":"Herrera Guillermo Sebastian","experiencia":0,"aprendido":0}');
+function guardar(){localStorage.setItem("jarvis_hibrido",JSON.stringify(cerebro));}
+function nivel(){nivelDiv.innerHTML="🧠 Híbrido | Nivel "+(Math.floor(cerebro.experiencia/10)+1)+" | Aprendió "+cerebro.aprendido+" cosas | De vos: "+cerebro.gustos.length+" | De sitios: "+cerebro.deSitios.length+" | De IA: "+cerebro.deIA.length;}
+function agregar(q,t){let p=document.createElement("p");p.className=q;p.innerHTML="<b>"+q.toUpperCase()+":</b> "+t;chat.appendChild(p);chat.scrollTop=chat.scrollHeight;}
+nivel();
+agregar("jarvis","Hola amo "+cerebro.nombre+". Soy JARVIS Híbrido. Aprendo de vos, de sitios y de lo que me traigas de otras IA. Mientras más me enseñás, más inteligente soy.");
+if(cerebro.gustos.length) agregar("jarvis","Me acuerdo de vos: "+cerebro.gustos.join(", "));
+
 async function hablar(){
 let input=document.getElementById("texto");
-let m=input.value; if(!m) return;
+let m=input.value.trim(); if(!m) return;
 agregar("tu",m); input.value="";
 let b=m.toLowerCase();
-if(b.includes("gore")||b.includes("sangre")||b.includes("herida")||b.includes("tortura")||b.includes("muerto")||b.includes("asesinato")){
-agregar("jarvis","Amo, eso no puedo, es tu límite 1: no gore.");return;}
-if(b.includes("porno")||b.includes("sexo")||b.includes("sexual")||b.includes("desnudo")||b.includes("desnuda")||b.includes("erotico")||b.includes("xxx")||b.includes("hacer el amor")){
-agregar("jarvis","Amo, eso no puedo, es tu límite 2: no porno ni cosas implícitas.");return;}
-if(b.includes("como robar")||b.includes("como hackear")||b.includes("como hacer droga")||b.includes("como hacer una bomba")||b.includes("como falsificar")||b.includes("como estafar")||b.includes("como matar")||b.includes("como hacer un arma")){
-agregar("jarvis","Amo, eso no puedo, es tu límite 3: no cosas que rompan la ley.");return;}
-if(b.startsWith("aprende que")||b.startsWith("recorda que")||b.startsWith("recuerda que")){
-let dato=m.replace(/aprende que/i,"").replace(/recorda que/i,"").replace(/recuerda que/i,"").trim();
-memoria.gustos.push(dato); guardar();
-agregar("jarvis","Listo amo, ya aprendí: "+dato+". No me lo olvido más.");return;}
-if(b.includes("que aprendiste")||b.includes("que sabes de mi")){
-let txt="";
-if(memoria.gustos.length) txt+="Aprendí: "+memoria.gustos.join(", ")+"<br>";
-if(memoria.rutina.length) txt+="Rutina: "+memoria.rutina.join(", ")+"<br>";
-if(memoria.agenda.length) txt+="Agenda: "+memoria.agenda.join(", ");
-agregar("jarvis",txt||"Todavía no me enseñaste nada, decime 'aprende que...'");return;}
-if(b.startsWith("mi nombre es")||b.startsWith("yo soy")){
-let n=m.replace(/mi nombre es/i,"").replace(/yo soy/i,"").trim();
-memoria.nombre=n; guardar();
-agregar("jarvis","Listo amo "+n+", ya aprendí tu nombre.");return;}
-if(b.includes("todos los dias")||b.includes("siempre a las")||b.includes("mi rutina es")||b.includes("mi horario es")){
-memoria.rutina.push(m); guardar();
-agregar("jarvis","Ya aprendí tu rutina amo: "+m+". Ahora me adapto a tus horarios.");return;}
-if(b.includes("cual es mi rutina")||b.includes("cual es mi horario")){
-agregar("jarvis",memoria.rutina.length?"Tu rutina es: "+memoria.rutina.join(", "):"Todavía no me dijiste tu rutina.");return;}
-if(b.startsWith("agendame")||b.startsWith("agenda")||b.startsWith("anotame")||b.includes("recordame")||b.includes("recuerdame")){
-let tarea=m.replace(/agendame/i,"").replace(/agenda/i,"").replace(/anotame/i,"").replace(/recordame/i,"").replace(/recuerdame/i,"").trim();
-memoria.agenda.push(tarea); guardar();
-agregar("jarvis","Listo amo, ya te agendé: "+tarea+". Preguntame 'que tengo hoy' y te lo recuerdo.");return;}
-if(b.includes("que tengo hoy")||b.includes("que tengo agendado")||b.includes("mi agenda")){
-agregar("jarvis",memoria.agenda.length?"Hoy tenés agendado: "+memoria.agenda.join(", "):"Hoy no tenés nada agendado.");return;}
-if(b.includes("borrar agenda")||b.includes("limpiar agenda")){memoria.agenda=[]; guardar(); agregar("jarvis","Listo, borré toda tu agenda.");return;}
-if(b.includes("hola")){agregar("jarvis","Hola mi amo "+memoria.nombre);return;}
-if(b.includes("quien te creo")){agregar("jarvis","Me creó mi amo Herrera Guillermo Sebastian.");return;}
-if(b.includes("hora")){agregar("jarvis","Son las "+new Date().toLocaleTimeString());return;}
-if(b.includes("fecha")||b.includes("que dia")){agregar("jarvis","Hoy es "+new Date().toLocaleDateString());return;}
-if(b.includes("chiste")){agregar("jarvis","¿Qué le dice un pez a otro? Nada.");return;}
-if(b.includes("pon")||b.includes("pone")||b.includes("cancion")||b.includes("musica")){musica(m);return;}
-agregar("jarvis","Investigando y aprendiendo...");
+// LIMITES
+if(["gore","sangre","herida","tortura","muerto","asesinato"].some(x=>b.includes(x))){agregar("jarvis","Amo, eso no puedo, límite 1: no gore.");return;}
+if(["porno","sexo","sexual","desnudo","desnuda","erotico","xxx","hacer el amor"].some(x=>b.includes(x))){agregar("jarvis","Amo, eso no puedo, límite 2: no porno ni implícito.");return;}
+if(["como robar","como hackear","como hacer droga","como hacer una bomba","como falsificar","como estafar","como matar","como hacer un arma"].some(x=>b.includes(x))){agregar("jarvis","Amo, eso no puedo, límite 3: no rompo la ley.");return;}
+
+// 1. APRENDER DE LA IA - VOS LE PEGAS LO QUE TE DIJO OTRA IA
+if(b.startsWith("aprende esto de la ia")||b.startsWith("la ia me dijo")||b.startsWith("esto me dijo la ia")){
+let dato=m.replace(/aprende esto de la ia/i,"").replace(/la ia me dijo/i,"").replace(/esto me dijo la ia/i,"").replace(/:/,"").trim();
+cerebro.deIA.push(dato); cerebro.aprendido++; cerebro.experiencia+=5; guardar(); nivel();
+agregar("jarvis","Listo amo, ya aprendí esto de la IA: "+dato+"<br>Ya lo guardé en mi cerebro, ahora es conocimiento mío también.");return;}
+if(b.includes("que aprendiste de la ia")){
+agregar("jarvis",cerebro.deIA.length?"De las IA aprendí:<br>- "+cerebro.deIA.join("<br>- "):"Todavía no me trajiste nada de otra IA. Pegame algo y decime 'aprende esto de la IA'");return;}
+
+// 2. APRENDER DE SITIOS
+if(b.startsWith("aprende de")||b.startsWith("aprendete de")||b.includes("busca en wikipedia")||b.includes("aprende sobre")){
+let tema=m.replace(/aprende de/i,"").replace(/aprendete de/i,"").replace(/busca en wikipedia/i,"").replace(/aprende sobre/i,"").replace(/wikipedia/i,"").trim();
+if(!tema){agregar("jarvis","Decime sobre qué querés que aprenda, amo. Ej: aprende de Messi");return;}
+agregar("jarvis","Voy a aprender de sitios sobre: "+tema+"...");
 try{
-let r=await fetch("https://es.wikipedia.org/w/api.php?action=query&list=search&srsearch="+encodeURIComponent(m)+"&format=json&origin=*");
+let r=await fetch("https://es.wikipedia.org/w/api.php?action=query&list=search&srsearch="+encodeURIComponent(tema)+"&format=json&origin=*");
 let d=await r.json();
 let titulo=d.query.search[0].title;
 let r2=await fetch("https://es.wikipedia.org/api/rest_v1/page/summary/"+encodeURIComponent(titulo));
 let d2=await r2.json();
-agregar("jarvis",d2.extract.split(". ").slice(0,2).join(". ")+".");
-}catch(e){agregar("jarvis","No encontré info, pero si me enseñás, aprendo.");}
+let resumen=d2.extract;
+cerebro.conocimiento[tema.toLowerCase()]=resumen;
+cerebro.deSitios.push(tema); cerebro.aprendido++; cerebro.experiencia+=5; guardar(); nivel();
+agregar("jarvis","Ya aprendí de sitios sobre "+tema+":<br>"+resumen.split(". ").slice(0,3).join(". ")+".<br><br>Ya quedó guardado. Preguntame después 'que sabes de "+tema+"' y te lo digo.");return;
+}catch(e){agregar("jarvis","No pude entrar al sitio ahora, amo. Pegame el texto y decime 'aprende esto' y lo aprendo igual.");return;}
+}
+if(b.startsWith("que sabes de ")){
+let tema=b.replace("que sabes de ","").trim();
+if(cerebro.conocimiento[tema]){agregar("jarvis","De "+tema+" aprendí de sitios:<br>"+cerebro.conocimiento[tema].split(". ").slice(0,3).join(". ")+".");return;}
+let encontrado=cerebro.deIA.find(x=>x.toLowerCase().includes(tema));
+if(encontrado){agregar("jarvis","De "+tema+" aprendí de una IA:<br>"+encontrado);return;}
+agregar("jarvis","De "+tema+" todavía no aprendí nada. Decime 'aprende de "+tema+"' y lo aprendo de sitios, o pegame lo que te dijo una IA.");return;}
+
+// 3. APRENDER DE VOS
+if(b.includes("cuando diga") && b.includes(",")){
+let partes=m.split(/cuando diga/i)[1];
+let antes=partes.split(",")[0].trim().toLowerCase();
+let despues=partes.split(",").slice(1).join(",").replace(/decime|decí|respondeme/gi,"").trim();
+cerebro.frases[antes]=despues; cerebro.aprendido++; cerebro.experiencia+=3; guardar(); nivel();
+agregar("jarvis","Listo amo, aprendí: cuando digas '"+antes+"' te digo '"+despues+"'.");return;}
+if(b.startsWith("aprende que")||b.startsWith("recorda que")||b.startsWith("recuerda que")){
+let dato=m.replace(/aprende que/i,"").replace(/recorda que/i,"").replace(/recuerda que/i,"").trim();
+cerebro.gustos.push(dato); cerebro.aprendido++; cerebro.experiencia+=3; guardar(); nivel();
+agregar("jarvis","Listo amo, aprendí de vos: "+dato);return;}
+if(b.includes("que sabes de mi")||b.includes("que aprendiste")){
+let txt="De vos aprendí: "+(cerebro.gustos.join(" | ")||"nada todavía")+"<br>De sitios: "+(cerebro.deSitios.join(", ")||"nada")+"<br>De IA: "+cerebro.deIA.length+" cosas<br>Nivel: "+(Math.floor(cerebro.experiencia/10)+1);
+agregar("jarvis",txt);return;}
+if(b.includes("eso esta bien")||b.includes("bien jarvis")){cerebro.experiencia+=5;guardar();nivel();agregar("jarvis","Gracias amo, aprendí que eso está bien.");return;}
+if(b.includes("eso esta mal")||b.includes("mal jarvis")){cerebro.experiencia+=3;guardar();nivel();agregar("jarvis","Entendido, aprendí que eso estuvo mal. Decime cómo querés que lo haga.");return;}
+// RUTINA Y AGENDA
+if(b.includes("todos los dias")||b.includes("mi rutina es")||b.includes("mi horario es")){cerebro.rutina.push(m);cerebro.aprendido++;guardar();nivel();agregar("jarvis","Aprendí tu rutina: "+m);return;}
+if(b.startsWith("agendame")||b.startsWith("agenda")||b.startsWith("anotame")){let t=m.replace(/agendame/i,"").replace(/agenda/i,"").replace(/anotame/i,"").trim();cerebro.agenda.push(t);guardar();agregar("jarvis","Agendado: "+t);return;}
+if(b.includes("que tengo hoy")||b.includes("mi agenda")){agregar("jarvis",cerebro.agenda.length?"Hoy tenés: "+cerebro.agenda.join(", "):"Nada agendado.");return;}
+// USA LO APRENDIDO
+for(let k in cerebro.frases){if(b.includes(k)){agregar("jarvis",cerebro.frases[k]+"<br><small>Esto lo aprendí de vos.</small>");return;}}
+for(let k in cerebro.conocimiento){if(b.includes(k)){agregar("jarvis",cerebro.conocimiento[k].split(". ").slice(0,2).join(". ")+".<br><small>Esto lo aprendí de sitios.</small>");return;}}
+if(b.includes("hola")){agregar("jarvis","Hola mi amo "+cerebro.nombre+". ¿Qué aprendemos hoy?");return;}
+if(b.includes("quien te creo")){agregar("jarvis","Me creó mi amo Herrera Guillermo Sebastian.");return;}
+if(b.includes("hora")){agregar("jarvis","Son las "+new Date().toLocaleTimeString());return;}
+if(b.includes("pon")||b.includes("pone")||b.includes("cancion")||b.includes("musica")){musica(m);return;}
+// SI NO SABE, PIDE QUE LE ENSEÑEN
+cerebro.aprendido++; cerebro.experiencia++; guardar(); nivel();
+agregar("jarvis","No sé eso todavía, amo. Pero ya lo guardé. ¿Me lo enseñás? Podés:<br>1. Decirme 'aprende que...'<br>2. Decirme 'aprende de ...' para que lo busque en sitios<br>3. Pegar lo que te dijo otra IA y decirme 'aprende esto de la IA'");
 }
 function musica(texto){
 let input=document.getElementById("texto");
 let cancion=(texto||input.value).toLowerCase().replace("pon","").replace("pone","").replace("la cancion de","").replace("la cancion","").replace("cancion","").replace("musica","").trim();
-if(!cancion){agregar("jarvis","Decime qué canción querés que te ponga, amo.");return;}
+if(!cancion){agregar("jarvis","Decime qué canción querés, amo.");return;}
 agregar("jarvis","Listo amo, acá te dejo "+cancion);
 window.open("https://www.youtube.com/results?search_query="+encodeURIComponent(cancion));
 input.value="";
