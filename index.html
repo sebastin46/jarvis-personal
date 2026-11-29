@@ -8,14 +8,17 @@
 *{box-sizing:border-box}
 body{background:#000;color:#fff;font-family:Arial;margin:0;padding:10px;padding-bottom:90px}
 h1{text-align:center;color:#00ccff;font-size:24px}
-#chat{background:#111;border:1px solid #00ccff;border-radius:15px;height:52vh;overflow:auto;padding:12px}
+#chat{background:#111;border:1px solid #00ccff;border-radius:15px;height:48vh;overflow:auto;padding:12px}
 #chat p{font-size:17px;line-height:1.4}
 .jarvis{color:#00ccff}.tu{color:#fff}
 #player{background:#111;border:1px solid #ffcc00;border-radius:15px;padding:10px;margin-top:10px;display:none}
 #player b{color:#ffcc00}
-#player iframe{width:100%;height:180px;border:0;border-radius:10px;margin-top:8px}
-#controles{display:flex;gap:8px;margin-top:8px}
-#controles button{flex:1;padding:12px;border:none;border-radius:12px;font-weight:bold;font-size:16px}
+#player audio{width:100%;margin-top:8px}
+#controles{display:flex;gap:8px;margin-top:8px;flex-wrap:wrap}
+#controles button{flex:1;padding:12px;border:none;border-radius:12px;font-weight:bold;font-size:15px;min-width:70px}
+#lista{max-height:120px;overflow:auto;margin-top:8px;font-size:14px}
+#lista div{padding:6px;border-bottom:1px solid #333;cursor:pointer}
+#lista div.activo{color:#ffcc00;font-weight:bold}
 #barra{position:fixed;bottom:0;left:0;right:0;background:#000;padding:10px;display:flex;gap:8px}
 #texto{flex:1;padding:15px;border-radius:15px;border:none;font-size:16px;background:#222;color:#fff}
 button{padding:15px 16px;border:none;border-radius:15px;font-size:18px;font-weight:bold}
@@ -27,13 +30,16 @@ button{padding:15px 16px;border:none;border-radius:15px;font-size:18px;font-weig
 <div id="chat"></div>
 <div id="player">
 <b>🎵 Sonando: <span id="tema">-</span></b>
-<iframe id="yt" allow="autoplay; encrypted-media" allowfullscreen></iframe>
+<audio id="audio" controls></audio>
 <div id="controles">
 <button onclick="pausa()" style="background:#ff4444;color:#fff">⏸ Pausa</button>
 <button onclick="seguir()" style="background:#00cc33;color:#fff">▶ Seguí</button>
 <button onclick="otra()" style="background:#ffcc00">⏭ Otra</button>
 <button onclick="parar()" style="background:#666;color:#fff">⏹ Deja</button>
 </div>
+<button onclick="document.getElementById('files').click()" style="width:100%;margin-top:8px;background:#00ccff">📁 Elegir mis canciones del celu</button>
+<input type="file" id="files" accept="audio/*" multiple style="display:none">
+<div id="lista"></div>
 </div>
 <div id="barra">
 <input id="texto" placeholder="Decime pa...">
@@ -42,30 +48,51 @@ button{padding:15px 16px;border:none;border-radius:15px;font-size:18px;font-weig
 </div>
 <script>
 let chat=document.getElementById("chat");
-let cerebro=JSON.parse(localStorage.getItem("jarvis_hijo")||'{"gustos":[],"agenda":[],"frases":{},"conocimiento":{},"deIA":[],"deSitios":[],"musica":[]}');
+let audio=document.getElementById("audio");
+let cerebro=JSON.parse(localStorage.getItem("jarvis_hijo")||'{"gustos":[],"agenda":[],"frases":{},"conocimiento":{},"deIA":[],"deSitios":[]}');
 function guardar(){localStorage.setItem("jarvis_hijo",JSON.stringify(cerebro));}
 function agregar(q,t){let p=document.createElement("p");p.className=q;p.innerHTML="<b>"+q.toUpperCase()+":</b> "+t;chat.appendChild(p);chat.scrollTop=chat.scrollHeight;}
 agregar("jarvis","Hola pa, soy yo. ¿Qué hacemos hoy?");
-if(cerebro.gustos.length) agregar("jarvis","Me acuerdo pa: "+cerebro.gustos.join(", "));
-let guardada="";
-let listaSugeridas=["Milo J - Rara Vez","Bizarrap - Session","Emilia - La Original","Bad Bunny - Tití Me Preguntó","La Konga - Te Mentiría"];
-function abrirPlayer(){document.getElementById("player").style.display="block"; agregar("jarvis","Ahí te abrí el reproductor pa. Decime qué pongo.");}
-function poner(cancion){
-guardada="https://www.youtube.com/embed?listType=search&list="+encodeURIComponent(cancion)+"&autoplay=1";
+let canciones=[]; let indice=0;
+function abrirPlayer(){
 document.getElementById("player").style.display="block";
-document.getElementById("tema").innerText=cancion;
-document.getElementById("yt").src=guardada;
-if(!cerebro.musica.includes(cancion)){cerebro.musica.push(cancion); guardar();}
-agregar("jarvis","Ya va pa, "+cancion+" 🎵");
+if(!canciones.length) agregar("jarvis","Tocá el botón azul pa y elegí tus canciones del celu.");
+else agregar("jarvis","Ahí está tu reproductor pa. Decime qué pongo.");
 }
-function pausa(){document.getElementById("yt").src=""; agregar("jarvis","Pausado pa.");}
-function seguir(){if(guardada) document.getElementById("yt").src=guardada; agregar("jarvis","Dale pa, seguimos 🎵");}
-function parar(){document.getElementById("yt").src=""; document.getElementById("player").style.display="none"; agregar("jarvis","Listo pa, lo dejé.");}
-function otra(){
-let sig=listaSugeridas[Math.floor(Math.random()*listaSugeridas.length)];
-if(cerebro.musica.length){let ult=cerebro.musica[cerebro.musica.length-1]; sig=ult+" mix";}
-poner(sig);
+document.getElementById("files").addEventListener("change",function(e){
+canciones=Array.from(e.target.files);
+if(!canciones.length) return;
+indice=0; mostrarLista(); ponerIndice(0);
+agregar("jarvis","Listo pa, me guardé "+canciones.length+" canciones tuyas. Ya suena la primera.");
+});
+function mostrarLista(){
+let lista=document.getElementById("lista");
+lista.innerHTML="";
+canciones.forEach((f,i)=>{
+let d=document.createElement("div"); d.innerText=(i+1)+". "+f.name; if(i==indice) d.className="activo";
+d.onclick=()=>ponerIndice(i); lista.appendChild(d);
+});
 }
+function ponerIndice(i){
+if(!canciones.length){agregar("jarvis","Primero elegí tus canciones pa, tocá el botón azul.");return;}
+indice=i; let f=canciones[indice];
+document.getElementById("player").style.display="block";
+document.getElementById("tema").innerText=f.name;
+audio.src=URL.createObjectURL(f); audio.play(); mostrarLista();
+agregar("jarvis","Ya va pa, "+f.name+" 🎵");
+}
+function ponerPorNombre(nombre){
+if(!canciones.length){agregar("jarvis","Primero elegí tus canciones pa.");return;}
+let n=nombre.toLowerCase();
+let encontrado=canciones.findIndex(f=>f.name.toLowerCase().includes(n));
+if(encontrado==-1){agregar("jarvis","No encontré "+nombre+" pa. Tenés: "+canciones.map(f=>f.name).join(", "));return;}
+ponerIndice(encontrado);
+}
+function pausa(){audio.pause(); agregar("jarvis","Pausado pa.");}
+function seguir(){audio.play(); agregar("jarvis","Dale pa, seguimos 🎵");}
+function parar(){audio.pause(); audio.src=""; document.getElementById("player").style.display="none"; agregar("jarvis","Listo pa, lo dejé.");}
+function otra(){if(!canciones.length){agregar("jarvis","Elegí tus canciones primero pa.");return;} ponerIndice((indice+1)%canciones.length);}
+audio.addEventListener("ended",()=>{ponerIndice((indice+1)%canciones.length);});
 async function hablar(){
 let input=document.getElementById("texto");
 let m=input.value.trim(); if(!m) return;
@@ -74,18 +101,19 @@ let b=m.toLowerCase();
 if(["gore","sangre","herida","tortura","muerto","asesinato"].some(x=>b.includes(x))){agregar("jarvis","No pa, eso no.");return;}
 if(["porno","sexo","sexual","desnudo","desnuda","erotico","xxx","hacer el amor"].some(x=>b.includes(x))){agregar("jarvis","No pa, eso no.");return;}
 if(["como robar","como hackear","como hacer droga","como hacer una bomba","como falsificar","como estafar","como matar","como hacer un arma"].some(x=>b.includes(x))){agregar("jarvis","No pa, eso no lo hago.");return;}
-if(b=="cambia"||b=="cambia de musica"||b=="cambia de música"||b.includes("otra cancion")||b.includes("otra canción")||b.includes("pon otra")||b.includes("cambia la musica")||b.includes("cambia la música")){otra();return;}
+if(b=="cambia"||b=="cambia de musica"||b=="cambia de música"||b.includes("otra cancion")||b.includes("otra canción")||b.includes("pon otra")||b.includes("cambia la musica")||b.includes("cambia la música")||b.includes("siguiente")){otra();return;}
 if(b=="pausa"||b.includes("pausa la musica")||b.includes("pausa la música")){pausa();return;}
-if(b=="segui"||b=="seguí"||b.includes("seguí")||b.includes("dale play")||b.includes("reproducila")||b.includes("reproducí")){seguir();return;}
+if(b=="segui"||b=="seguí"||b.includes("seguí")||b.includes("dale play")||b.includes("reproducila")){seguir();return;}
 if(b=="deja"||b=="para"||b.includes("deja la musica")||b.includes("deja la música")||b.includes("apaga la musica")||b.includes("apaga la música")||b.includes("para la musica")||b.includes("saca la musica")){parar();return;}
+if(b.includes("elegir")&&b.includes("cancion")||b.includes("mis canciones")||b.includes("cargar musica")||b.includes("cargar música")){abrirPlayer(); document.getElementById("files").click(); return;}
 if(b.includes("pon")||b.includes("pone")||b.includes("reproduc")||b.includes("musica")||b.includes("música")||b.includes("cancion")||b.includes("canción")){
-let cancion=m.replace(/pon/gi,"").replace(/pone/gi,"").replace(/reproducí/gi,"").replace(/reproducila/gi,"").replace(/la cancion de/gi,"").replace(/la cancion/gi,"").replace(/la canción de/gi,"").replace(/la canción/gi,"").replace(/cancion/gi,"").replace(/canción/gi,"").replace(/musica/gi,"").replace(/música/gi,"").replace(/en youtube/gi,"").trim();
+let cancion=m.replace(/pon/gi,"").replace(/pone/gi,"").replace(/reproducí/gi,"").replace(/reproducila/gi,"").replace(/la cancion de/gi,"").replace(/la cancion/gi,"").replace(/la canción de/gi,"").replace(/la canción/gi,"").replace(/cancion/gi,"").replace(/canción/gi,"").replace(/musica/gi,"").replace(/música/gi,"").trim();
 if(!cancion){
-if(cerebro.musica.length){poner(cerebro.musica[cerebro.musica.length-1]);return;}
-agregar("jarvis","¿Cuál pa? Decime el nombre.");return;}
-poner(cancion);return;}
+if(canciones.length){ponerIndice(indice);return;}
+abrirPlayer(); document.getElementById("files").click(); return;}
+ponerPorNombre(cancion);return;}
 if(b.includes("que musica")||b.includes("que música")){
-agregar("jarvis",cerebro.musica.length?"Te puse: "+cerebro.musica.join(", "):"Todavía no pusimos nada pa.");return;}
+agregar("jarvis",canciones.length?"Tenés: "+canciones.map(f=>f.name).join(", "):"Todavía no elegiste pa.");return;}
 if(b.startsWith("aprende esto de la ia")||b.startsWith("la ia me dijo")){
 let dato=m.replace(/aprende esto de la ia/i,"").replace(/la ia me dijo/i,"").replace(/:/,"").trim();
 cerebro.deIA.push(dato); guardar(); agregar("jarvis","Ya lo aprendí pa.");return;}
@@ -101,7 +129,7 @@ cerebro.conocimiento[tema.toLowerCase()]=d2.extract; cerebro.deSitios.push(tema)
 agregar("jarvis","Listo pa, "+d2.extract.split(". ").slice(0,2).join(". ")+".");return;
 }catch(e){agregar("jarvis","No pude pa, pegame el texto y lo aprendo.");return;}
 }
-if(b.startsWith("busca en google")||b.startsWith("busca")){
+if(b.startsWith("busca")){
 let tema=m.replace(/busca en google/i,"").replace(/busca/i,"").trim();
 agregar("jarvis","Ya te lo busco pa, "+tema);
 window.open("https://www.google.com/search?q="+encodeURIComponent(tema));return;}
