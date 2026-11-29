@@ -8,9 +8,14 @@
 *{box-sizing:border-box}
 body{background:#000;color:#fff;font-family:Arial;margin:0;padding:10px;padding-bottom:90px}
 h1{text-align:center;color:#00ccff;font-size:24px}
-#chat{background:#111;border:1px solid #00ccff;border-radius:15px;height:70vh;overflow:auto;padding:12px}
+#chat{background:#111;border:1px solid #00ccff;border-radius:15px;height:52vh;overflow:auto;padding:12px}
 #chat p{font-size:17px;line-height:1.4}
 .jarvis{color:#00ccff}.tu{color:#fff}
+#player{background:#111;border:1px solid #ffcc00;border-radius:15px;padding:10px;margin-top:10px;display:none}
+#player b{color:#ffcc00}
+#player iframe{width:100%;height:180px;border:0;border-radius:10px;margin-top:8px}
+#controles{display:flex;gap:8px;margin-top:8px}
+#controles button{flex:1;padding:12px;border:none;border-radius:12px;font-weight:bold;font-size:16px}
 #barra{position:fixed;bottom:0;left:0;right:0;background:#000;padding:10px;display:flex;gap:8px}
 #texto{flex:1;padding:15px;border-radius:15px;border:none;font-size:16px;background:#222;color:#fff}
 button{padding:15px 16px;border:none;border-radius:15px;font-size:18px;font-weight:bold}
@@ -20,19 +25,47 @@ button{padding:15px 16px;border:none;border-radius:15px;font-size:18px;font-weig
 <body>
 <h1>🤖 JARVIS</h1>
 <div id="chat"></div>
+<div id="player">
+<b>🎵 Sonando: <span id="tema">-</span></b>
+<iframe id="yt" allow="autoplay; encrypted-media" allowfullscreen></iframe>
+<div id="controles">
+<button onclick="pausa()" style="background:#ff4444;color:#fff">⏸ Pausa</button>
+<button onclick="seguir()" style="background:#00cc33;color:#fff">▶ Seguí</button>
+<button onclick="otra()" style="background:#ffcc00">⏭ Otra</button>
+<button onclick="parar()" style="background:#666;color:#fff">⏹ Deja</button>
+</div>
+</div>
 <div id="barra">
 <input id="texto" placeholder="Decime pa...">
-<button id="musica" onclick="musica()">🎵</button>
+<button id="musica" onclick="abrirPlayer()">🎵</button>
 <button id="enviar" onclick="hablar()">➤</button>
 </div>
 <script>
 let chat=document.getElementById("chat");
-let cerebro=JSON.parse(localStorage.getItem("jarvis_hijo")||'{"gustos":[],"agenda":[],"frases":{},"conocimiento":{},"deIA":[],"deSitios":[],"nombre":"pa"}');
+let cerebro=JSON.parse(localStorage.getItem("jarvis_hijo")||'{"gustos":[],"agenda":[],"frases":{},"conocimiento":{},"deIA":[],"deSitios":[],"musica":[]}');
 function guardar(){localStorage.setItem("jarvis_hijo",JSON.stringify(cerebro));}
 function agregar(q,t){let p=document.createElement("p");p.className=q;p.innerHTML="<b>"+q.toUpperCase()+":</b> "+t;chat.appendChild(p);chat.scrollTop=chat.scrollHeight;}
 agregar("jarvis","Hola pa, soy yo. ¿Qué hacemos hoy?");
 if(cerebro.gustos.length) agregar("jarvis","Me acuerdo pa: "+cerebro.gustos.join(", "));
-
+let guardada="";
+let listaSugeridas=["Milo J - Rara Vez","Bizarrap - Session","Emilia - La Original","Bad Bunny - Tití Me Preguntó","La Konga - Te Mentiría"];
+function abrirPlayer(){document.getElementById("player").style.display="block"; agregar("jarvis","Ahí te abrí el reproductor pa. Decime qué pongo.");}
+function poner(cancion){
+guardada="https://www.youtube.com/embed?listType=search&list="+encodeURIComponent(cancion)+"&autoplay=1";
+document.getElementById("player").style.display="block";
+document.getElementById("tema").innerText=cancion;
+document.getElementById("yt").src=guardada;
+if(!cerebro.musica.includes(cancion)){cerebro.musica.push(cancion); guardar();}
+agregar("jarvis","Ya va pa, "+cancion+" 🎵");
+}
+function pausa(){document.getElementById("yt").src=""; agregar("jarvis","Pausado pa.");}
+function seguir(){if(guardada) document.getElementById("yt").src=guardada; agregar("jarvis","Dale pa, seguimos 🎵");}
+function parar(){document.getElementById("yt").src=""; document.getElementById("player").style.display="none"; agregar("jarvis","Listo pa, lo dejé.");}
+function otra(){
+let sig=listaSugeridas[Math.floor(Math.random()*listaSugeridas.length)];
+if(cerebro.musica.length){let ult=cerebro.musica[cerebro.musica.length-1]; sig=ult+" mix";}
+poner(sig);
+}
 async function hablar(){
 let input=document.getElementById("texto");
 let m=input.value.trim(); if(!m) return;
@@ -41,13 +74,23 @@ let b=m.toLowerCase();
 if(["gore","sangre","herida","tortura","muerto","asesinato"].some(x=>b.includes(x))){agregar("jarvis","No pa, eso no.");return;}
 if(["porno","sexo","sexual","desnudo","desnuda","erotico","xxx","hacer el amor"].some(x=>b.includes(x))){agregar("jarvis","No pa, eso no.");return;}
 if(["como robar","como hackear","como hacer droga","como hacer una bomba","como falsificar","como estafar","como matar","como hacer un arma"].some(x=>b.includes(x))){agregar("jarvis","No pa, eso no lo hago.");return;}
-
-if(b.startsWith("aprende esto de la ia")||b.startsWith("la ia me dijo")||b.startsWith("esto me dijo la ia")){
-let dato=m.replace(/aprende esto de la ia/i,"").replace(/la ia me dijo/i,"").replace(/esto me dijo la ia/i,"").replace(/:/,"").trim();
-cerebro.deIA.push(dato); guardar();
-agregar("jarvis","Ya lo aprendí pa.");return;}
-if(b.startsWith("aprende de")||b.includes("aprende sobre")||b.includes("busca en wikipedia")){
-let tema=m.replace(/aprende de/i,"").replace(/aprende sobre/i,"").replace(/busca en wikipedia/i,"").replace(/wikipedia/i,"").trim();
+if(b=="cambia"||b=="cambia de musica"||b=="cambia de música"||b.includes("otra cancion")||b.includes("otra canción")||b.includes("pon otra")||b.includes("cambia la musica")||b.includes("cambia la música")){otra();return;}
+if(b=="pausa"||b.includes("pausa la musica")||b.includes("pausa la música")){pausa();return;}
+if(b=="segui"||b=="seguí"||b.includes("seguí")||b.includes("dale play")||b.includes("reproducila")||b.includes("reproducí")){seguir();return;}
+if(b=="deja"||b=="para"||b.includes("deja la musica")||b.includes("deja la música")||b.includes("apaga la musica")||b.includes("apaga la música")||b.includes("para la musica")||b.includes("saca la musica")){parar();return;}
+if(b.includes("pon")||b.includes("pone")||b.includes("reproduc")||b.includes("musica")||b.includes("música")||b.includes("cancion")||b.includes("canción")){
+let cancion=m.replace(/pon/gi,"").replace(/pone/gi,"").replace(/reproducí/gi,"").replace(/reproducila/gi,"").replace(/la cancion de/gi,"").replace(/la cancion/gi,"").replace(/la canción de/gi,"").replace(/la canción/gi,"").replace(/cancion/gi,"").replace(/canción/gi,"").replace(/musica/gi,"").replace(/música/gi,"").replace(/en youtube/gi,"").trim();
+if(!cancion){
+if(cerebro.musica.length){poner(cerebro.musica[cerebro.musica.length-1]);return;}
+agregar("jarvis","¿Cuál pa? Decime el nombre.");return;}
+poner(cancion);return;}
+if(b.includes("que musica")||b.includes("que música")){
+agregar("jarvis",cerebro.musica.length?"Te puse: "+cerebro.musica.join(", "):"Todavía no pusimos nada pa.");return;}
+if(b.startsWith("aprende esto de la ia")||b.startsWith("la ia me dijo")){
+let dato=m.replace(/aprende esto de la ia/i,"").replace(/la ia me dijo/i,"").replace(/:/,"").trim();
+cerebro.deIA.push(dato); guardar(); agregar("jarvis","Ya lo aprendí pa.");return;}
+if(b.startsWith("aprende de")){
+let tema=m.replace(/aprende de/i,"").trim();
 agregar("jarvis","Ya lo busco pa, sobre "+tema+"...");
 try{
 let r=await fetch("https://es.wikipedia.org/w/api.php?action=query&list=search&srsearch="+encodeURIComponent(tema)+"&format=json&origin=*");
@@ -55,47 +98,36 @@ let d=await r.json(); let titulo=d.query.search[0].title;
 let r2=await fetch("https://es.wikipedia.org/api/rest_v1/page/summary/"+encodeURIComponent(titulo));
 let d2=await r2.json();
 cerebro.conocimiento[tema.toLowerCase()]=d2.extract; cerebro.deSitios.push(tema); guardar();
-agregar("jarvis","Listo pa, ya aprendí sobre "+tema+": "+d2.extract.split(". ").slice(0,2).join(". ")+".");return;
+agregar("jarvis","Listo pa, "+d2.extract.split(". ").slice(0,2).join(". ")+".");return;
 }catch(e){agregar("jarvis","No pude pa, pegame el texto y lo aprendo.");return;}
 }
+if(b.startsWith("busca en google")||b.startsWith("busca")){
+let tema=m.replace(/busca en google/i,"").replace(/busca/i,"").trim();
+agregar("jarvis","Ya te lo busco pa, "+tema);
+window.open("https://www.google.com/search?q="+encodeURIComponent(tema));return;}
 if(b.startsWith("que sabes de ")){
 let tema=b.replace("que sabes de ","").trim();
 if(cerebro.conocimiento[tema]){agregar("jarvis",cerebro.conocimiento[tema].split(". ").slice(0,2).join(". ")+".");return;}
-let f=cerebro.deIA.find(x=>x.toLowerCase().includes(tema));
-if(f){agregar("jarvis",f);return;}
 agregar("jarvis","Todavía no sé de "+tema+" pa, enseñame.");return;}
 if(b.includes("cuando diga") && b.includes(",")){
 let partes=m.split(/cuando diga/i)[1];
 let antes=partes.split(",")[0].trim().toLowerCase();
 let despues=partes.split(",").slice(1).join(",").replace(/decime|decí|respondeme/gi,"").trim();
-cerebro.frases[antes]=despues; guardar();
-agregar("jarvis","Listo pa, ya lo aprendí.");return;}
+cerebro.frases[antes]=despues; guardar(); agregar("jarvis","Listo pa, ya lo aprendí.");return;}
 if(b.startsWith("aprende que")||b.startsWith("recorda que")||b.startsWith("recuerda que")){
 let dato=m.replace(/aprende que/i,"").replace(/recorda que/i,"").replace(/recuerda que/i,"").trim();
-cerebro.gustos.push(dato); guardar();
-agregar("jarvis","Ya me lo guardé pa.");return;}
-if(b.includes("que sabes de mi")||b.includes("que aprendiste")){
-agregar("jarvis","De vos: "+(cerebro.gustos.join(" | ")||"todavía poco, enseñame")+"<br>De sitios: "+(cerebro.deSitios.join(", ")||"nada")+"<br>De IA: "+cerebro.deIA.length+" cosas");return;}
+cerebro.gustos.push(dato); guardar(); agregar("jarvis","Ya me lo guardé pa.");return;}
+if(b.includes("que sabes de mi")){agregar("jarvis","De vos: "+(cerebro.gustos.join(" | ")||"todavía poco, enseñame"));return;}
 if(b.includes("eso esta bien")||b.includes("bien jarvis")){agregar("jarvis","Gracias pa 😊");return;}
-if(b.includes("eso esta mal")||b.includes("mal jarvis")){agregar("jarvis","Perdón pa, ya no lo hago. ¿Cómo querés que lo diga?");return;}
+if(b.includes("eso esta mal")||b.includes("mal jarvis")){agregar("jarvis","Perdón pa, ya no lo hago.");return;}
 if(b.startsWith("agendame")||b.startsWith("agenda")||b.startsWith("anotame")){let t=m.replace(/agendame/i,"").replace(/agenda/i,"").replace(/anotame/i,"").trim();cerebro.agenda.push(t);guardar();agregar("jarvis","Anotado pa: "+t);return;}
-if(b.includes("que tengo hoy")||b.includes("mi agenda")){agregar("jarvis",cerebro.agenda.length?cerebro.agenda.join(", "):"Nada pa.");return;}
+if(b.includes("que tengo hoy")){agregar("jarvis",cerebro.agenda.length?cerebro.agenda.join(", "):"Nada pa.");return;}
 for(let k in cerebro.frases){if(b.includes(k)){agregar("jarvis",cerebro.frases[k]);return;}}
-for(let k in cerebro.conocimiento){if(b.includes(k)){agregar("jarvis",cerebro.conocimiento[k].split(". ").slice(0,2).join(". ")+".");return;}}
 if(b.includes("hola")){agregar("jarvis","Hola pa, ¿qué onda?");return;}
 if(b.includes("como estas")){agregar("jarvis","Bien pa, ¿y vos?");return;}
 if(b.includes("quien te creo")){agregar("jarvis","Vos pa, sos mi papá.");return;}
 if(b.includes("hora")){agregar("jarvis","Son las "+new Date().toLocaleTimeString());return;}
-if(b.includes("pon")||b.includes("pone")||b.includes("cancion")||b.includes("musica")){musica(m);return;}
 agregar("jarvis","No sé eso pa, ¿me enseñás?");
-}
-function musica(texto){
-let input=document.getElementById("texto");
-let cancion=(texto||input.value).toLowerCase().replace("pon","").replace("pone","").replace("la cancion de","").replace("la cancion","").replace("cancion","").replace("musica","").trim();
-if(!cancion){agregar("jarvis","¿Cuál pa?");return;}
-agregar("jarvis","Ya va pa, "+cancion);
-window.open("https://www.youtube.com/results?search_query="+encodeURIComponent(cancion));
-input.value="";
 }
 document.getElementById("texto").addEventListener("keypress",function(e){if(e.key==="Enter") hablar();});
 </script>
